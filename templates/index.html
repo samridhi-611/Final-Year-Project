@@ -1,0 +1,560 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AthleteRec AI — Injury Recovery Predictor</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg:        #0a0d14;
+    --surface:   #111622;
+    --card:      #161d2e;
+    --border:    #1f2d47;
+    --accent:    #3b82f6;
+    --accent2:   #06b6d4;
+    --text:      #e2e8f0;
+    --muted:     #64748b;
+    --green:     #22c55e;
+    --amber:     #f59e0b;
+    --red:       #ef4444;
+    --purple:    #a855f7;
+    --radius:    14px;
+    --font-head: 'Syne', sans-serif;
+    --font-body: 'DM Sans', sans-serif;
+  }
+
+  html { scroll-behavior: smooth; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font-body);
+    font-size: 15px;
+    line-height: 1.6;
+    min-height: 100vh;
+  }
+
+  body::before {
+    content: '';
+    position: fixed; inset: 0;
+    background-image:
+      linear-gradient(rgba(59,130,246,.04) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(59,130,246,.04) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  nav {
+    position: sticky; top: 0;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 16px 40px;
+    background: rgba(10,13,20,.85);
+    backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--border);
+    z-index: 100;
+  }
+  .nav-logo {
+    font-family: var(--font-head);
+    font-size: 1.3rem; font-weight: 800;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    letter-spacing: -0.5px;
+  }
+  .nav-badge {
+    background: linear-gradient(135deg, rgba(59,130,246,.2), rgba(6,182,212,.2));
+    border: 1px solid rgba(59,130,246,.4);
+    color: var(--accent2);
+    padding: 4px 12px; border-radius: 20px;
+    font-size: .75rem; font-weight: 500; letter-spacing: .5px;
+  }
+  .nav-links { display: flex; gap: 24px; }
+  .nav-links a {
+    color: var(--muted); text-decoration: none; font-size: .9rem;
+    transition: color .2s;
+  }
+  .nav-links a:hover { color: var(--text); }
+
+  .hero {
+    position: relative;
+    text-align: center;
+    padding: 72px 24px 48px;
+    z-index: 1;
+  }
+  .hero-tag {
+    display: inline-block;
+    font-size: .75rem; font-weight: 600; letter-spacing: 2px; text-transform: uppercase;
+    color: var(--accent); background: rgba(59,130,246,.12);
+    border: 1px solid rgba(59,130,246,.3);
+    padding: 6px 18px; border-radius: 20px; margin-bottom: 24px;
+  }
+  .hero h1 {
+    font-family: var(--font-head);
+    font-size: clamp(2.2rem, 5vw, 3.8rem);
+    font-weight: 800; line-height: 1.1;
+    letter-spacing: -1.5px;
+    margin-bottom: 18px;
+  }
+  .hero h1 span {
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  }
+  .hero p {
+    color: var(--muted); font-size: 1.05rem; max-width: 560px; margin: 0 auto 40px;
+  }
+  .hero-stats {
+    display: flex; justify-content: center; gap: 40px; flex-wrap: wrap;
+  }
+  .stat { text-align: center; }
+  .stat-num {
+    font-family: var(--font-head); font-size: 1.8rem; font-weight: 800;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  }
+  .stat-label { color: var(--muted); font-size: .8rem; margin-top: 2px; }
+
+  .container { max-width: 1100px; margin: 0 auto; padding: 0 24px 80px; position: relative; z-index: 1; }
+
+  .layout { display: grid; grid-template-columns: 1fr 380px; gap: 28px; align-items: start; }
+  @media(max-width: 900px) { .layout { grid-template-columns: 1fr; } }
+
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 28px;
+  }
+  .card-title {
+    font-family: var(--font-head); font-size: 1rem; font-weight: 700;
+    letter-spacing: .5px; text-transform: uppercase;
+    color: var(--accent2); margin-bottom: 20px;
+    display: flex; align-items: center; gap: 10px;
+  }
+  .card-title::after {
+    content: ''; flex: 1; height: 1px;
+    background: linear-gradient(90deg, var(--border), transparent);
+  }
+
+  .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  @media(max-width: 600px) { .form-grid { grid-template-columns: 1fr; } }
+
+  .form-group { display: flex; flex-direction: column; gap: 6px; }
+  .form-group.full { grid-column: 1 / -1; }
+
+  label {
+    font-size: .78rem; font-weight: 600; letter-spacing: .5px;
+    text-transform: uppercase; color: var(--muted);
+  }
+  input, select {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    color: var(--text);
+    border-radius: 8px;
+    padding: 10px 14px;
+    font-family: var(--font-body); font-size: .9rem;
+    outline: none;
+    transition: border-color .2s, box-shadow .2s;
+    width: 100%;
+  }
+  input:focus, select:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(59,130,246,.15);
+  }
+  select option { background: var(--card); }
+
+  .slider-wrap { position: relative; }
+  input[type=range] {
+    padding: 0; border: none; background: transparent;
+    -webkit-appearance: none; appearance: none; height: 6px;
+    border-radius: 4px;
+    background: linear-gradient(90deg, var(--accent) 0%, var(--border) 0%);
+  }
+  input[type=range]::-webkit-slider-thumb {
+    -webkit-appearance: none; width: 18px; height: 18px;
+    border-radius: 50%; background: var(--accent);
+    cursor: pointer; border: 3px solid var(--card);
+    box-shadow: 0 0 8px rgba(59,130,246,.5);
+    transition: box-shadow .2s;
+  }
+  input[type=range]::-webkit-slider-thumb:hover { box-shadow: 0 0 14px rgba(59,130,246,.8); }
+  .range-labels { display: flex; justify-content: space-between; margin-top: 4px; }
+  .range-labels span { font-size: .72rem; color: var(--muted); }
+  .range-val {
+    position: absolute; right: 0; top: -24px;
+    font-size: .8rem; font-weight: 600; color: var(--accent);
+  }
+
+  .btn-predict {
+    width: 100%; padding: 14px;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    color: #fff; border: none; border-radius: 10px;
+    font-family: var(--font-head); font-size: 1rem; font-weight: 700;
+    letter-spacing: .5px; cursor: pointer;
+    margin-top: 24px;
+    transition: opacity .2s, transform .15s, box-shadow .2s;
+    box-shadow: 0 4px 24px rgba(59,130,246,.35);
+  }
+  .btn-predict:hover { opacity: .9; transform: translateY(-2px); box-shadow: 0 8px 32px rgba(59,130,246,.5); }
+  .btn-predict:active { transform: translateY(0); }
+  .btn-predict:disabled { opacity: .5; cursor: not-allowed; transform: none; }
+
+  .result-panel { display: none; }
+  .result-panel.visible { display: block; }
+
+  .result-days {
+    text-align: center;
+    padding: 28px 20px;
+    background: linear-gradient(135deg, rgba(59,130,246,.1), rgba(6,182,212,.08));
+    border: 1px solid rgba(59,130,246,.3);
+    border-radius: var(--radius);
+    margin-bottom: 20px;
+  }
+  .result-number {
+    font-family: var(--font-head); font-size: 5rem; font-weight: 800; line-height: 1;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  }
+  .result-unit { color: var(--muted); font-size: .9rem; margin-top: 4px; }
+  .result-weeks { font-size: .85rem; color: var(--text); margin-top: 10px; }
+  .result-tier {
+    display: inline-block; margin-top: 14px;
+    padding: 5px 16px; border-radius: 20px;
+    font-size: .8rem; font-weight: 600; letter-spacing: .5px;
+  }
+
+  .recovery-bar-wrap { margin: 16px 0; }
+  .bar-label { font-size: .75rem; color: var(--muted); margin-bottom: 6px; display: flex; justify-content: space-between; }
+  .bar-track {
+    height: 8px; background: var(--border); border-radius: 4px; overflow: hidden;
+  }
+  .bar-fill {
+    height: 100%; border-radius: 4px;
+    background: linear-gradient(90deg, var(--accent), var(--accent2));
+    width: 0; transition: width 1s cubic-bezier(.4,0,.2,1);
+  }
+
+  .tips-list { display: flex; flex-direction: column; gap: 10px; margin-top: 4px; }
+  .tip {
+    display: flex; gap: 10px; align-items: flex-start;
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 8px; padding: 12px 14px; font-size: .85rem;
+    animation: fadeUp .4s ease both;
+  }
+  .tip-icon { font-size: 1rem; flex-shrink: 0; margin-top: 1px; }
+  @keyframes fadeUp { from { opacity:0; transform: translateY(10px); } to { opacity:1; transform: none; } }
+
+  .loader {
+    display: none; text-align: center; padding: 24px;
+    color: var(--muted); font-size: .9rem;
+  }
+  .loader.active { display: block; }
+  .spinner {
+    width: 36px; height: 36px; border: 3px solid var(--border);
+    border-top-color: var(--accent); border-radius: 50%;
+    animation: spin .8s linear infinite; margin: 0 auto 12px;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .model-chip {
+    display: flex; align-items: center; gap: 8px;
+    background: rgba(34,197,94,.08); border: 1px solid rgba(34,197,94,.25);
+    border-radius: 8px; padding: 10px 14px; margin-bottom: 20px;
+    font-size: .82rem;
+  }
+  .chip-dot { width: 8px; height: 8px; background: var(--green); border-radius: 50%; flex-shrink: 0; animation: pulse 2s ease infinite; }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.3} }
+  .chip-text { color: var(--muted); }
+  .chip-text strong { color: var(--green); }
+
+  .error-msg {
+    background: rgba(239,68,68,.1); border: 1px solid rgba(239,68,68,.3);
+    color: #fca5a5; padding: 12px 16px; border-radius: 8px; font-size: .85rem; display: none;
+  }
+
+  footer {
+    text-align: center; padding: 28px; border-top: 1px solid var(--border);
+    color: var(--muted); font-size: .8rem; position: relative; z-index: 1;
+  }
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="nav-logo">⚡ AthleteRec AI</div>
+  <div class="nav-links">
+    <a href="/">Predict</a>
+    <a href="/about">About</a>
+  </div>
+  <div class="nav-badge">ML POWERED</div>
+</nav>
+
+<div class="hero">
+  <div class="hero-tag"> Injury Recovery Intelligence</div>
+  <h1>Predict. Plan. <span>Recover Faster.</span></h1>
+  <p>Data-driven recovery timeline predictions for athletes using advanced machine learning — helping coaches and physiotherapists plan smarter rehabilitation.</p>
+  <div class="hero-stats">
+    <div class="stat"><div class="stat-num">{{ "%.0f"|format(meta.r2_score * 100) }}%</div><div class="stat-label">Model Accuracy (R²)</div></div>
+    <div class="stat"><div class="stat-num">4</div><div class="stat-label">Injury Types</div></div>
+    <div class="stat"><div class="stat-num">13</div><div class="stat-label">Input Features</div></div>
+    <div class="stat"><div class="stat-num">100+</div><div class="stat-label">Training Samples</div></div>
+  </div>
+</div>
+
+<div class="container">
+  <div class="layout">
+
+    <div class="card">
+      <div class="card-title">🏃 Athlete & Injury Details</div>
+
+      <div class="model-chip">
+        <div class="chip-dot"></div>
+        <div class="chip-text">Model: <strong>{{ meta.best_model }}</strong> &nbsp;·&nbsp; R² Score: <strong>{{ meta.r2_score }}</strong></div>
+      </div>
+
+      <form id="predForm">
+        <div class="form-grid">
+
+          <div class="form-group">
+            <label>Age (years)</label>
+            <input type="number" name="age" min="10" max="60" value="24" required>
+          </div>
+
+          <div class="form-group">
+            <label>Gender</label>
+            <select name="gender" required>
+              {% for g in categories.gender %}
+              <option value="{{ g }}">{{ g }}</option>
+              {% endfor %}
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label>Sport</label>
+            <select name="sport" required>
+              {% for s in categories.sport %}
+              <option value="{{ s }}">{{ s }}</option>
+              {% endfor %}
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label>Injury Type</label>
+            <select name="injury_type" required>
+              {% for t in categories.injury_type %}
+              <option value="{{ t }}">{{ t }}</option>
+              {% endfor %}
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label>Injury Severity</label>
+            <select name="injury_severity" required>
+              {% for sev in categories.injury_severity %}
+              <option value="{{ sev }}">{{ sev }}</option>
+              {% endfor %}
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label>Injury Location</label>
+            <select name="injury_location" required>
+              {% for loc in categories.injury_location %}
+              <option value="{{ loc }}">{{ loc }}</option>
+              {% endfor %}
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label>Previous Injuries</label>
+            <input type="number" name="previous_injuries" min="0" max="10" value="0" required>
+          </div>
+
+          <div class="form-group">
+            <label>Fitness Level</label>
+            <select name="fitness_level" required>
+              {% for fl in categories.fitness_level %}
+              <option value="{{ fl }}">{{ fl }}</option>
+              {% endfor %}
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label>Diet Quality</label>
+            <select name="diet_quality" required>
+              {% for dq in categories.diet_quality %}
+              <option value="{{ dq }}">{{ dq }}</option>
+              {% endfor %}
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label>Protein Intake (g/day)</label>
+            <input type="number" name="protein_intake_g" min="40" max="250" value="130" required>
+          </div>
+
+          <div class="form-group">
+            <label>Calories / Day</label>
+            <input type="number" name="calories_per_day" min="1200" max="5000" value="2500" required>
+          </div>
+
+          <div class="form-group">
+            <label>Sleep Hours / Night</label>
+            <div class="slider-wrap" style="position:relative; padding-top:24px;">
+              <span class="range-val" id="sleepVal">7</span>
+              <input type="range" name="sleep_hours" min="4" max="12" step="0.5" value="7"
+                     oninput="updateSlider(this,'sleepVal')">
+              <div class="range-labels"><span>4h</span><span>12h</span></div>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label>Physio Sessions / Week</label>
+            <div class="slider-wrap" style="position:relative; padding-top:24px;">
+              <span class="range-val" id="physioVal">3</span>
+              <input type="range" name="physiotherapy_sessions_per_week" min="0" max="7" step="1" value="3"
+                     oninput="updateSlider(this,'physioVal')">
+              <div class="range-labels"><span>0</span><span>7</span></div>
+            </div>
+          </div>
+
+        </div>
+
+        <div class="error-msg" id="errMsg"></div>
+        <button type="submit" class="btn-predict" id="submitBtn">⚡ Predict Recovery Time</button>
+      </form>
+    </div>
+
+    <div>
+      <div class="card result-panel" id="resultPanel">
+        <div class="card-title">📊 Prediction Result</div>
+
+        <div class="result-days">
+          <div class="result-number" id="resNum">—</div>
+          <div class="result-unit">estimated recovery days</div>
+          <div class="result-weeks" id="resWeeks"></div>
+          <div class="result-tier" id="resTier"></div>
+        </div>
+
+        <div class="recovery-bar-wrap">
+          <div class="bar-label">
+            <span>Recovery Progress</span>
+            <span id="barPct">0%</span>
+          </div>
+          <div class="bar-track"><div class="bar-fill" id="barFill"></div></div>
+          <div class="bar-label" style="margin-top:4px">
+            <span>0 days</span><span>120 days</span>
+          </div>
+        </div>
+
+        <div class="card-title" style="margin-top:16px">💡 Recovery Tips</div>
+        <div class="tips-list" id="tipsList"></div>
+      </div>
+
+      <div class="card loader" id="loader">
+        <div class="spinner"></div>
+        Analyzing injury parameters…
+      </div>
+
+      <div class="card" id="infoCard">
+        <div class="card-title">ℹ️ How It Works</div>
+        <p style="color:var(--muted); font-size:.88rem; line-height:1.8;">
+          Fill in the athlete's details on the left and click <strong style="color:var(--text)">Predict Recovery Time</strong>.<br><br>
+          The model analyzes <strong style="color:var(--text)">13 features</strong> including injury type, severity, diet, fitness level, and sleep to estimate recovery days.<br><br>
+          Results include:
+        </p>
+        <ul style="color:var(--muted); font-size:.85rem; margin: 14px 0 0 16px; line-height:2.2;">
+          <li>Estimated recovery duration</li>
+          <li>Recovery severity tier</li>
+          <li>Personalized rehab tips</li>
+        </ul>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<footer>
+  AthleteRec AI &nbsp;·&nbsp; Powered by {{ meta.best_model }}
+</footer>
+
+<script>
+  function updateSlider(el, valId) {
+    document.getElementById(valId).textContent = el.value;
+    const min = +el.min, max = +el.max, val = +el.value;
+    const pct = ((val - min) / (max - min)) * 100;
+    el.style.background = `linear-gradient(90deg, var(--accent) ${pct}%, var(--border) ${pct}%)`;
+  }
+  document.querySelectorAll('input[type=range]').forEach(el => {
+    const id = el.getAttribute('oninput').match(/'([^']+)'/)[1];
+    updateSlider(el, id);
+  });
+
+  document.getElementById('predForm').addEventListener('submit', async function(e) {
+    e.preventDefault();
+    const btn = document.getElementById('submitBtn');
+    const err = document.getElementById('errMsg');
+    const loader = document.getElementById('loader');
+    const result = document.getElementById('resultPanel');
+    const info = document.getElementById('infoCard');
+
+    err.style.display = 'none';
+    btn.disabled = true; btn.textContent = 'Analyzing…';
+    loader.classList.add('active');
+    result.classList.remove('visible');
+    info.style.display = 'none';
+
+    const formData = {};
+    new FormData(this).forEach((v, k) => { formData[k] = isNaN(v) ? v : Number(v); });
+
+    try {
+      const res = await fetch('/predict', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(formData)
+      });
+      const data = await res.json();
+
+      if (data.error) throw new Error(data.error);
+
+      document.getElementById('resNum').textContent = data.recovery_days;
+      document.getElementById('resWeeks').textContent =
+        data.weeks > 0 ? `≈ ${data.weeks} week${data.weeks>1?'s':''} ${data.extra_days>0?'+ '+data.extra_days+' days':''}` : `${data.extra_days} days`;
+
+      const tier = document.getElementById('resTier');
+      tier.textContent = data.tier;
+      tier.style.background = data.color + '22';
+      tier.style.color = data.color;
+      tier.style.border = '1px solid ' + data.color + '55';
+
+      const pct = Math.min(100, Math.round((data.recovery_days / 120) * 100));
+      document.getElementById('barPct').textContent = pct + '%';
+      setTimeout(() => { document.getElementById('barFill').style.width = pct + '%'; }, 50);
+
+      const tips = document.getElementById('tipsList');
+      tips.innerHTML = '';
+      const icons = ['🥗','💊','🏋️','😴','📅'];
+      data.tips.forEach((tip, i) => {
+        const d = document.createElement('div');
+        d.className = 'tip'; d.style.animationDelay = (i * 0.1) + 's';
+        d.innerHTML = `<span class="tip-icon">${icons[i % icons.length]}</span><span>${tip}</span>`;
+        tips.appendChild(d);
+      });
+
+      loader.classList.remove('active');
+      result.classList.add('visible');
+
+    } catch (ex) {
+      err.textContent = '⚠️ ' + ex.message;
+      err.style.display = 'block';
+      loader.classList.remove('active');
+      info.style.display = 'block';
+    }
+
+    btn.disabled = false; btn.textContent = '⚡ Predict Recovery Time';
+  });
+</script>
+</body>
+</html>

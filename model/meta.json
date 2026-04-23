@@ -1,0 +1,93 @@
+{
+  "features": [
+    "age",
+    "gender",
+    "sport",
+    "injury_type",
+    "injury_severity",
+    "injury_location",
+    "previous_injuries",
+    "fitness_level",
+    "diet_quality",
+    "protein_intake_g",
+    "calories_per_day",
+    "sleep_hours",
+    "physiotherapy_sessions_per_week"
+  ],
+  "categorical_cols": [
+    "gender",
+    "sport",
+    "injury_type",
+    "injury_severity",
+    "injury_location",
+    "fitness_level",
+    "diet_quality"
+  ],
+  "categories": {
+    "gender": [
+      "Female",
+      "Male"
+    ],
+    "sport": [
+      "Athletics",
+      "Badminton",
+      "Basketball",
+      "Cricket",
+      "Football",
+      "Gymnastics",
+      "Hockey",
+      "Rugby",
+      "Swimming",
+      "Tennis",
+      "Volleyball",
+      "Wrestling"
+    ],
+    "injury_type": [
+      "Fracture",
+      "Sprain",
+      "Strain",
+      "Tendinitis"
+    ],
+    "injury_severity": [
+      "Mild",
+      "Moderate",
+      "Severe"
+    ],
+    "injury_location": [
+      "Achilles",
+      "Ankle",
+      "Arm",
+      "Back",
+      "Calf",
+      "Collarbone",
+      "Elbow",
+      "Fibula",
+      "Finger",
+      "Foot",
+      "Forearm",
+      "Groin",
+      "Hamstring",
+      "Hand",
+      "Hip",
+      "Knee",
+      "Leg",
+      "Rib",
+      "Shoulder",
+      "Tibia",
+      "Wrist"
+    ],
+    "fitness_level": [
+      "High",
+      "Low",
+      "Medium"
+    ],
+    "diet_quality": [
+      "Average",
+      "Excellent",
+      "Good",
+      "Poor"
+    ]
+  },
+  "best_model": "Gradient Boosting",
+  "r2_score": 0.873
+}
